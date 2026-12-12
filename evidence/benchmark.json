@@ -1,0 +1,16 @@
+{
+  "scope": "local single-client transaction including validation, writes and commit",
+  "host": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.15",
+  "postgresql": "16.16 (Debian 16.16-1.pgdg12+1)",
+  "rows": 500,
+  "accepted": 450,
+  "quarantined": 50,
+  "sha256": "d6b035d69306d0942ee14b9470c6eb13aa86605fd5b57e9d76a6fca4c8942a4d",
+  "samples_seconds": [
+    2.41043,
+    2.33542,
+    2.338446
+  ],
+  "median_seconds": 2.338446
+}

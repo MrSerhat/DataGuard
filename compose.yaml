@@ -1,0 +1,20 @@
+name: dataguard-dev
+services:
+  postgres:
+    profiles: [postgres]
+    image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    environment:
+      POSTGRES_DB: dataguard
+      POSTGRES_USER: dataguard
+      POSTGRES_PASSWORD: ${DATAGUARD_POSTGRES_PASSWORD:?Set DATAGUARD_POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${DATAGUARD_POSTGRES_PORT:-55434}:5432"
+    volumes:
+      - dataguard_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dataguard -d dataguard"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  dataguard_data:
