@@ -37,5 +37,15 @@ and line numbers. Operators keep input payloads in their source files. A failure
 before commit rolls back orders, deliveries, alerts and lineage together. The
 recovery and benchmark scenarios create unique schemas and drop only those schemas.
 
-The first slice uses synthetic orders and a local alert table. External delivery,
-cross-system lineage and Kubernetes deployment are tracked in the project registry.
+## Local webhook delivery
+
+The alert table records incoming notifications transactionally with quarantine. A separate
+delivery table stores a stable UUID and endpoint before sending. The opt-in worker selects
+a bounded batch, skips delivery rows locked by another worker and stores each attempt.
+The HTTP connection uses a three-second socket timeout. A 2xx response marks delivery complete.
+
+The sender may retry a delivered notification if it receives a failure or loses the response.
+The stable `Idempotency-Key` allows the receiver to deduplicate that retry. The payload
+contains the batch identifier and quarantine count. The verified scope uses a local HTTP
+receiver that honors the key. External notification providers, cross-system lineage and
+Kubernetes deployment are tracked in the project registry.

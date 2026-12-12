@@ -5,6 +5,8 @@ import pytest
 
 from dataguard.scenarios import demo, jsonl, order
 from dataguard.store import scratch_store
+from dataguard.webhook import flush_alerts, queue_alerts
+from dataguard.webhook_scenario import flaky_receiver, verify_webhook
 
 
 @pytest.fixture
@@ -48,3 +50,36 @@ def test_parallel_batch_replay_creates_one_alert_and_one_order(dsn):
             "alerts": 1,
             "recovered": 0,
         }
+
+
+def test_webhook_retries_after_receiver_already_applied_alert(dsn):
+    report = verify_webhook(dsn)
+    assert report["durable_attempt_count"] == 2
+    assert report["requests_observed"] == 2
+    assert report["effects_applied"] == 1
+
+
+def test_webhook_skips_locked_delivery_and_preserves_destination(dsn):
+    with scratch_store(dsn) as store, flaky_receiver() as (endpoint, requests, _):
+        store.ingest("one", jsonl([order("a", -1)]))
+        assert queue_alerts(store, endpoint, 1) == ["one"]
+        with store.connect() as db:
+            db.execute("SELECT batch_id FROM webhook_deliveries FOR UPDATE")
+            assert flush_alerts(store, endpoint)["attempted"] == 0
+            assert not requests
+        other_path = endpoint + "-other"
+        with pytest.raises(ValueError, match="bound to another"):
+            flush_alerts(store, other_path)
+        assert flush_alerts(store, endpoint)["failed"] == 1
+        assert flush_alerts(store, endpoint)["delivered"] == 1
+
+
+def test_initializing_delivery_tables_preserves_existing_alert(dsn):
+    with scratch_store(dsn) as store, flaky_receiver() as (endpoint, requests, _):
+        with store.connect() as db:
+            db.execute("DROP TABLE webhook_deliveries")
+        store.ingest("prior-release", jsonl([order("a", -1)]))
+        store.initialize()
+        assert flush_alerts(store, endpoint)["failed"] == 1
+        assert requests[0][1]["batch_id"] == "prior-release"
+        assert store.status()["alerts"] == 1
