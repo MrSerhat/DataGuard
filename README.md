@@ -11,6 +11,7 @@ and links a corrected order to its rejected delivery.
 - [Architecture and recovery rules](ARCHITECTURE.md)
 - [Order contract](dataguard/order.schema.json)
 - [Verified recovery](evidence/first-run.json) and [local benchmark](evidence/benchmark.json)
+- [Verified webhook replay](evidence/webhook-first-run.json)
 
 ## Run locally
 
@@ -44,3 +45,23 @@ uv run --locked python -m dataguard status
 
 Operators can query `dataguard.alerts` and `dataguard.deliveries` for batch counts,
 line numbers, rejection reasons and the correcting batch ID.
+
+## Deliver local alerts
+
+Run `uv run --locked python -m dataguard webhook-demo` to verify delivery against a
+temporary receiver. The receiver applies the first request and responds with HTTP 503.
+DataGuard retries the same payload and key. The receiver applies the alert once and
+returns HTTP 204 on retry.
+
+For persistent alerts, run `init` again to create the delivery table in an existing
+DataGuard schema. Set `DATAGUARD_WEBHOOK_URL` to an explicit loopback HTTP address such
+as `http://127.0.0.1:8765/alerts` for your own receiver, then run:
+
+```sh
+uv run --locked python -m dataguard flush-alerts --limit 20
+```
+
+The receiver should persist the `Idempotency-Key` and deduplicate requests before
+applying the alert. A non-2xx response or connection failure leaves the alert pending
+for a later command invocation. A failed attempt produces exit code 1 and a JSON
+summary. Inspect `dataguard.webhook_deliveries` for attempts and the last response code.

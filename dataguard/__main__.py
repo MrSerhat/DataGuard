@@ -10,6 +10,8 @@ import psycopg
 from dataguard.contract import read_input
 from dataguard.scenarios import benchmark, demo
 from dataguard.store import Store
+from dataguard.webhook import flush_alerts
+from dataguard.webhook_scenario import verify_webhook
 
 
 def main():
@@ -22,6 +24,10 @@ def main():
     commands.add_parser("status")
     examples = commands.add_parser("demo")
     examples.add_argument("--output", type=Path)
+    webhook_demo = commands.add_parser("webhook-demo")
+    webhook_demo.add_argument("--output", type=Path)
+    flush = commands.add_parser("flush-alerts")
+    flush.add_argument("--limit", type=int, default=20)
     measure = commands.add_parser("benchmark")
     measure.add_argument("--rows", type=int, default=500)
     measure.add_argument("--repeats", type=int, default=3)
@@ -40,6 +46,13 @@ def main():
             result = Store(dsn).status()
         elif args.command == "demo":
             result = demo(dsn)
+        elif args.command == "webhook-demo":
+            result = verify_webhook(dsn)
+        elif args.command == "flush-alerts":
+            endpoint = os.environ.get("DATAGUARD_WEBHOOK_URL")
+            if not endpoint:
+                flush.error("Set DATAGUARD_WEBHOOK_URL to a local HTTP receiver")
+            result = flush_alerts(Store(dsn), endpoint, args.limit)
         else:
             if not 10 <= args.rows <= 5000 or not 1 <= args.repeats <= 8:
                 measure.error("Use 10–5000 rows and 1–8 repetitions")
@@ -49,6 +62,8 @@ def main():
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(payload, encoding="utf-8")
         print(payload, end="")
+        if args.command == "flush-alerts" and result["failed"]:
+            parser.exit(1)
     except (OSError, ValueError, RuntimeError, psycopg.Error) as error:
         parser.exit(1, f"{error}\n")
 

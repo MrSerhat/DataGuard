@@ -1,0 +1,29 @@
+{
+  "scope": "synthetic PostgreSQL alert and loopback HTTP receiver",
+  "postgresql": "16.16 (Debian 16.16-1.pgdg12+1)",
+  "first_response": 503,
+  "retry_response": 204,
+  "first_flush": {
+    "attempted": 1,
+    "delivered": 0,
+    "failed": 1,
+    "pending": 1
+  },
+  "retry_flush": {
+    "attempted": 1,
+    "delivered": 1,
+    "failed": 0,
+    "pending": 0
+  },
+  "after_delivery_flush": {
+    "attempted": 0,
+    "delivered": 0,
+    "failed": 0,
+    "pending": 0
+  },
+  "requests_observed": 2,
+  "effects_applied": 1,
+  "same_idempotency_key": true,
+  "same_payload": true,
+  "durable_attempt_count": 2
+}
