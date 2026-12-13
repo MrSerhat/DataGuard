@@ -12,6 +12,7 @@ and links a corrected order to its rejected delivery.
 - [Order contract](dataguard/order.schema.json)
 - [Verified recovery](evidence/first-run.json) and [local benchmark](evidence/benchmark.json)
 - [Verified webhook replay](evidence/webhook-first-run.json)
+- [Verified OpenLineage export](evidence/lineage-first-run.json)
 
 ## Run locally
 
@@ -65,3 +66,24 @@ The receiver should persist the `Idempotency-Key` and deduplicate requests befor
 applying the alert. A non-2xx response or connection failure leaves the alert pending
 for a later command invocation. A failed attempt produces exit code 1 and a JSON
 summary. Inspect `dataguard.webhook_deliveries` for attempts and the last response code.
+
+## Export OpenLineage events
+
+Run `init` again when upgrading an existing schema. Use a distinct namespace for
+each deployment and export one committed batch at a time.
+
+```sh
+uv run --locked python -m dataguard lineage --batch-id orders-001 --namespace dataguard-local
+uv run --locked python -m dataguard lineage-demo --events-output artifacts/openlineage-events.json
+```
+
+The command writes a JSON array with one OpenLineage `START` and one `COMPLETE`
+event. The source is identified by batch ID and SHA-256. Output datasets describe
+the logical PostgreSQL slices written by that batch. A correction reads the
+original batch's delivery slice and writes a recovery-link slice. An export of a
+batch from an earlier release records a separate observation job at export time.
+Re-exporting the same batch and namespace keeps its event pair stable.
+
+The demo verifies the export with a local JSON consumer. An OpenLineage service
+can receive individual events from the exported array.
+[OpenLineage RunEvent format](https://openlineage.io/getting-started/)

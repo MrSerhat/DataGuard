@@ -1,0 +1,10 @@
+{
+  "scope": "committed PostgreSQL audit exported as OpenLineage JSON and read by a local consumer",
+  "events": 4,
+  "runs": 2,
+  "correction_input": "dataguard.deliveries/initial",
+  "correction_output": "dataguard.recovery_links/correction",
+  "uncommitted_correction_excluded": true,
+  "replay_events_identical": true,
+  "schema_url": "https://openlineage.io/spec/1-0-5/OpenLineage.json#/$defs/RunEvent"
+}

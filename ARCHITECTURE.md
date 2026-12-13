@@ -47,5 +47,27 @@ The HTTP connection uses a three-second socket timeout. A 2xx response marks del
 The sender may retry a delivered notification if it receives a failure or loses the response.
 The stable `Idempotency-Key` allows the receiver to deduplicate that retry. The payload
 contains the batch identifier and quarantine count. The verified scope uses a local HTTP
-receiver that honors the key. External notification providers, cross-system lineage and
-Kubernetes deployment are tracked in the project registry.
+receiver that honors the key. External notification providers and Kubernetes deployment
+are tracked in the project registry.
+
+## Interoperable batch lineage
+
+The ingest transaction records a stable run seed and timing alongside the batch report.
+A failed transaction rolls back the run record with its other changes. The exporter
+derives an OpenLineage run ID from the seed and deployment namespace. It emits source
+digests and logical dataset slices with committed row counts. The recovery-link slice
+is a projection of the correction references stored on rejected deliveries.
+
+```mermaid
+flowchart LR
+    A[Original JSONL batch] --> B[Original audit run]
+    B --> C[Original delivery slice]
+    D[Correction JSONL] --> E[Correction run]
+    C --> E
+    E --> F[Corrected order and recovery link slices]
+```
+
+Older batches have an observation run dated at first export. The event payload
+uses synthetic or operator-chosen batch IDs and metadata digests. The local
+verification reconstructs the correction edge from emitted JSON. Catalog deployment
+and event transport remain separate integration work.
