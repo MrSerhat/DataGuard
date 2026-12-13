@@ -47,8 +47,7 @@ The HTTP connection uses a three-second socket timeout. A 2xx response marks del
 The sender may retry a delivered notification if it receives a failure or loses the response.
 The stable `Idempotency-Key` allows the receiver to deduplicate that retry. The payload
 contains the batch identifier and quarantine count. The verified scope uses a local HTTP
-receiver that honors the key. External notification providers and Kubernetes deployment
-are tracked in the project registry.
+receiver that honors the key. External notification providers are tracked in the project registry.
 
 ## Interoperable batch lineage
 
@@ -71,3 +70,12 @@ Older batches have an observation run dated at first export. The event payload
 uses synthetic or operator-chosen batch IDs and metadata digests. The local
 verification reconstructs the correction edge from emitted JSON. Catalog deployment
 and event transport remain separate integration work.
+
+## Kubernetes recovery Job
+
+The isolated kind verification builds the non-root DataGuard image from the
+locked dependencies. PostgreSQL uses a ClusterIP Service and an ephemeral
+volume. A fresh Secret supplies the database password and the Job connection
+string. The Job uses a read-only root filesystem and a finite deadline. The
+runner uses an isolated kubeconfig, checks the Job output and removes the
+temporary cluster. This is a single-node test of the recovery workload.

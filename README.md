@@ -13,6 +13,7 @@ and links a corrected order to its rejected delivery.
 - [Verified recovery](evidence/first-run.json) and [local benchmark](evidence/benchmark.json)
 - [Verified webhook replay](evidence/webhook-first-run.json)
 - [Verified OpenLineage export](evidence/lineage-first-run.json)
+- [Verified Kubernetes recovery Job](evidence/kubernetes-first-run.json)
 
 ## Run locally
 
@@ -87,3 +88,18 @@ Re-exporting the same batch and namespace keeps its event pair stable.
 The demo verifies the export with a local JSON consumer. An OpenLineage service
 can receive individual events from the exported array.
 [OpenLineage RunEvent format](https://openlineage.io/getting-started/)
+
+## Run the recovery Job on Kubernetes
+
+Use Docker with Linux containers on Windows or Linux x86-64. The opt-in command
+builds the application image, downloads and verifies the pinned kind and
+kubectl tools, and creates a disposable Kubernetes 1.36.1 cluster.
+
+```sh
+uv run --locked python -m dataguard.kubernetes --output artifacts/kubernetes-first-run.json
+```
+
+The [PostgreSQL service](kubernetes/postgres.yaml) is cluster-internal. The
+[DataGuard Job](kubernetes/job.yaml) reads a generated database Secret and runs
+the same synthetic quarantine and recovery scenario as the Compose demo. The
+runner verifies the completed Job, its final counts and cluster cleanup.
