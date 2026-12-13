@@ -28,5 +28,7 @@ jobs:
         run: uv run --locked python -m dataguard demo
       - name: Verify DataGuard webhook delivery
         run: uv run --locked python -m dataguard webhook-demo
+      - name: Verify DataGuard OpenLineage export
+        run: uv run --locked python -m dataguard lineage-demo
       - if: always()
         run: docker compose --profile postgres down

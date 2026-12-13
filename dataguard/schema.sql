@@ -43,3 +43,12 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 
 CREATE INDEX IF NOT EXISTS pending_webhook_endpoint
     ON webhook_deliveries(endpoint, batch_id) WHERE delivered_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS lineage_runs (
+    batch_id text PRIMARY KEY REFERENCES batches,
+    run_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+    started_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    finished_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    historical boolean NOT NULL DEFAULT false,
+    CHECK (finished_at >= started_at)
+);

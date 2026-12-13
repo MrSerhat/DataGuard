@@ -3,6 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from dataguard.lineage import export_lineage
+from dataguard.lineage_scenario import verify_lineage
 from dataguard.scenarios import demo, jsonl, order
 from dataguard.store import scratch_store
 from dataguard.webhook import flush_alerts, queue_alerts
@@ -83,3 +85,24 @@ def test_initializing_delivery_tables_preserves_existing_alert(dsn):
         assert flush_alerts(store, endpoint)["failed"] == 1
         assert requests[0][1]["batch_id"] == "prior-release"
         assert store.status()["alerts"] == 1
+
+
+def test_lineage_links_correction_and_excludes_failed_attempt(dsn):
+    report = verify_lineage(dsn)
+    assert report["events"] == 4
+    assert report["correction_input"] == "dataguard.deliveries/initial"
+    assert report["replay_events_identical"]
+    assert report["uncommitted_correction_excluded"]
+
+
+def test_existing_batch_gets_stable_observation_events(dsn):
+    with scratch_store(dsn) as store:
+        store.ingest("legacy", jsonl([order("a", 1)]))
+        with store.connect() as db:
+            db.execute("DROP TABLE lineage_runs")
+        store.initialize()
+        start, complete = export_lineage(store, "legacy", "example")
+        assert [start, complete] == export_lineage(store, "legacy", "example")
+        assert start["job"]["name"] == "dataguard.observe_order_batch"
+        assert start["eventTime"] == complete["eventTime"]
+        assert start["run"] != export_lineage(store, "legacy", "other")[0]["run"]

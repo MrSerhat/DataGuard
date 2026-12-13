@@ -75,6 +75,11 @@ class Store:
             db.execute(
                 "UPDATE batches SET report = %s WHERE batch_id = %s", (Jsonb(report), batch_id)
             )
+            db.execute(
+                "INSERT INTO lineage_runs(batch_id,finished_at) VALUES "
+                "(%s,GREATEST(transaction_timestamp(),clock_timestamp()))",
+                (batch_id,),
+            )
             if fail_before_commit:
                 raise RuntimeError("Injected failure before commit")
             return {**report, "replayed": False}
