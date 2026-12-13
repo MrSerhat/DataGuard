@@ -1,0 +1,53 @@
+{
+  "scope": "one disposable local kind cluster and a synthetic recovery Job",
+  "kind": "v0.32.0",
+  "kubernetes": "v1.36.1",
+  "postgres_service": "ClusterIP",
+  "job_completed": true,
+  "recovery": {
+    "scope": "synthetic local orders in an isolated PostgreSQL schema",
+    "postgresql": "16.16 (Debian 16.16-1.pgdg12+1)",
+    "fixture": "order-contract-demo-v1",
+    "initial": {
+      "batch_id": "initial",
+      "contract_version": "1.0.0",
+      "sha256": "26767bde0a1953392aae606cc0cfd66aebffbd48a1e47baa34839f18d3934045",
+      "accepted": 1,
+      "duplicate": 0,
+      "quarantined": 2,
+      "recovered": 0,
+      "replayed": false
+    },
+    "correction": {
+      "batch_id": "correction",
+      "contract_version": "1.0.0",
+      "sha256": "53ae1887a3ed1f8a7aafaae54e6a473d30c72ed1ed693c8919de20849015a7a5",
+      "accepted": 1,
+      "duplicate": 1,
+      "quarantined": 0,
+      "recovered": 1,
+      "replayed": false
+    },
+    "counts": {
+      "batches": 2,
+      "orders": 2,
+      "deliveries": 5,
+      "alerts": 1,
+      "recovered": 1
+    },
+    "accepted_amount_minor": 850,
+    "alert": {
+      "batch_id": "initial",
+      "quarantined_count": 2
+    },
+    "recovery": {
+      "batch_id": "initial",
+      "line": 2,
+      "event_id": "order-102",
+      "by": "correction"
+    },
+    "rollback_verified": true,
+    "replay_verified": true
+  },
+  "cluster_removed": true
+}
